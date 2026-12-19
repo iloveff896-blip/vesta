@@ -5,8 +5,6 @@
 
 namespace ui
 {
-// Sidebar navigation button with icon index (0..3).
-bool nav_button(const char* label, bool active, int icon);
 // Pill-shaped tab button.
 bool tab_button(const char* label, bool active);
 

@@ -45,61 +45,6 @@ void end_row(ImVec2 row_start)
     ImGui::PopID();
 }
 
-void draw_nav_icon(ImDrawList* draw, int icon, ImVec2 c, ImU32 color)
-{
-    switch (icon)
-    {
-        case 0: // home
-            draw->PathLineTo({c.x - 7, c.y - 1});
-            draw->PathLineTo({c.x, c.y - 7});
-            draw->PathLineTo({c.x + 7, c.y - 1});
-            draw->PathStroke(color, 0, 1.7f);
-            draw->AddRect({c.x - 5, c.y - 2}, {c.x + 5, c.y + 7}, color, 1.5f, 0, 1.7f);
-            break;
-        case 1: // sliders
-            for (int i = 0; i < 3; ++i)
-            {
-                const auto y = c.y - 6 + i * 6.0f;
-                draw->AddLine({c.x - 7, y}, {c.x + 7, y}, color, 1.6f);
-                draw->AddCircleFilled({c.x - 4 + i * 4.0f, y}, 2.4f, color, 12);
-            }
-            break;
-        case 2: // palette
-            draw->AddCircle(c, 7.5f, color, 24, 1.7f);
-            draw->AddCircleFilled({c.x - 3, c.y - 2}, 1.5f, color);
-            draw->AddCircleFilled({c.x + 2, c.y - 3.5f}, 1.5f, color);
-            draw->AddCircleFilled({c.x + 3.5f, c.y + 1.5f}, 1.5f, color);
-            break;
-        default: // info
-            draw->AddCircle(c, 7.5f, color, 24, 1.7f);
-            draw->AddLine({c.x, c.y - 0.5f}, {c.x, c.y + 4}, color, 1.8f);
-            draw->AddCircleFilled({c.x, c.y - 3.5f}, 1.2f, color);
-            break;
-    }
-}
-}
-
-bool nav_button(const char* label, bool active, int icon)
-{
-    const auto& c = colors();
-    ImGui::InvisibleButton(label, {ImGui::GetContentRegionAvail().x, 46.0f});
-    const auto clicked = ImGui::IsItemClicked();
-    pointer_cursor_if_hovered();
-    const auto id = ImGui::GetItemID();
-    const auto hover_t = animate(id, ImGui::IsItemHovered());
-    const auto active_t = animate(id + 1, active, 0.12f);
-    const auto min = ImGui::GetItemRectMin();
-    const auto max = ImGui::GetItemRectMax();
-    auto* draw = ImGui::GetWindowDrawList();
-    if (active_t > 0.01f)
-        soft_shadow(draw, min, max, 14.0f, {0.0f, 5.0f}, 10.0f, with_alpha(c.accent, 1.0f), active_t * 0.70f);
-    const auto idle = with_alpha(c.bg_hover, c.bg_hover.w * hover_t);
-    draw->AddRectFilled(min, max, packed(mix(idle, c.accent, active_t)), 14.0f);
-    const auto text = packed(mix(c.text_muted, {1, 1, 1, 1}, std::max(hover_t, active_t)));
-    draw_nav_icon(draw, icon, {min.x + 26.0f, min.y + 23.0f}, text);
-    draw->AddText({min.x + 48.0f, min.y + (46.0f - ImGui::GetTextLineHeight()) * 0.5f}, text, label,
-                  ImGui::FindRenderedTextEnd(label));
-    return clicked;
 }
 
 bool tab_button(const char* label, bool active)
@@ -118,10 +63,10 @@ bool tab_button(const char* label, bool active)
     auto* draw = ImGui::GetWindowDrawList();
     if (active_t > 0.01f)
         soft_shadow(draw, min, max, 20.0f, {0.0f, 4.0f}, 9.0f, with_alpha(c.accent, 1.0f), active_t * 0.55f);
-    draw->AddRectFilled(min, max, packed(mix(mix(c.bg_card, c.bg_hover, hover_t), c.accent, active_t)), 20.0f);
+    draw->AddRectFilled(min, max, packed(mix(mix(c.bg_control, mix(c.bg_control, c.accent, 0.12f), hover_t), c.accent, active_t)), 20.0f);
     if (active_t < 0.99f)
         draw->AddRect(min, max, packed(mix(c.border, c.border_light, hover_t)), 20.0f);
-    draw->AddText({min.x + 16.0f, min.y + 8.0f}, packed(mix(c.text_muted, {1, 1, 1, 1}, std::max(hover_t, active_t))),
+    draw->AddText({min.x + 16.0f, min.y + 8.0f}, packed(mix(mix(c.text_muted, c.text_main, hover_t), {1, 1, 1, 1}, active_t)),
                   label, ImGui::FindRenderedTextEnd(label));
     return clicked;
 }
@@ -197,7 +142,7 @@ bool toggle_row(const char* label, bool& value)
     const auto center_y = (min.y + max.y) * 0.5f;
 
     auto* draw = ImGui::GetWindowDrawList();
-    const auto off = mix(ImVec4{38 / 255.f, 38 / 255.f, 48 / 255.f, 0.88f}, ImVec4{50 / 255.f, 50 / 255.f, 62 / 255.f, 0.96f}, hover);
+    const auto off = mix(c.track_off, mix(c.track_off, c.text_muted, 0.30f), hover);
     if (t > 0.01f)
         soft_shadow(draw, min, max, 12.0f, {0.0f, 2.0f}, 6.0f, with_alpha(c.accent, 1.0f), t * 0.5f);
     draw->AddRectFilled(min, max, packed(mix(off, c.accent, t)), 12.0f);
@@ -256,7 +201,7 @@ bool slider_impl(const char* label, T& value, T min_v, T max_v, const char* text
     const auto cy = (min.y + max.y) * 0.5f;
     const auto track_min = ImVec2{min.x + 8.0f, cy - 2.5f};
     const auto track_max = ImVec2{max.x - 8.0f, cy + 2.5f};
-    draw->AddRectFilled(track_min, track_max, packed(ImVec4{1, 1, 1, 0.08f + hover * 0.04f}), 3.0f);
+    draw->AddRectFilled(track_min, track_max, packed(with_alpha(c.track, c.track.w * (1.0f + hover * 0.5f))), 3.0f);
     const auto fill_x = track_min.x + (track_max.x - track_min.x) * fill;
     if (fill > 0.001f)
         gradient_rect(draw, track_min, {fill_x, track_max.y}, packed(mix(c.accent, {1, 1, 1, 1}, 0.15f)), packed(c.accent), 3.0f);
@@ -304,7 +249,7 @@ bool select_row(const char* label, int& value, std::span<const char* const> opti
     const auto min = ImGui::GetItemRectMin();
     const auto max = ImGui::GetItemRectMax();
     auto* draw = ImGui::GetWindowDrawList();
-    draw->AddRectFilled(min, max, packed(mix(c.bg_control, ImVec4{38 / 255.f, 36 / 255.f, 48 / 255.f, 0.98f}, std::max(hover_t, open_t))), 9.0f);
+    draw->AddRectFilled(min, max, packed(mix(c.bg_control, mix(c.bg_control, c.accent, 0.10f), std::max(hover_t, open_t))), 9.0f);
     auto border = mix(mix(c.border, c.border_light, hover_t), c.accent, open_t * 0.65f);
     border.w = 0.08f + hover_t * 0.08f + open_t * 0.20f;
     draw->AddRect(min, max, packed(border), 9.0f);
@@ -335,7 +280,7 @@ bool select_row(const char* label, int& value, std::span<const char* const> opti
             auto* pd = ImGui::GetWindowDrawList();
             pd->AddRectFilled(opt_min, opt_max, packed(selected ? with_alpha(c.accent, 0.35f + h * 0.2f) : with_alpha(c.bg_hover, c.bg_hover.w * h)), 7.0f);
             pd->AddText({opt_min.x + 10.0f, opt_min.y + (30.0f - ImGui::GetTextLineHeight()) * 0.5f},
-                        packed(selected ? ImVec4{1, 1, 1, 1} : c.text_main), options[i]);
+                        packed(c.text_main), options[i]);
             if (ImGui::IsItemClicked())
             {
                 changed = value != i;
@@ -353,6 +298,7 @@ bool select_row(const char* label, int& value, std::span<const char* const> opti
 
 bool color_row(const char* label, ImVec4& color)
 {
+    const auto& c = colors();
     const auto row_start = ImGui::GetCursorScreenPos();
     constexpr auto size = 24.0f;
     begin_row(label, size, size);
@@ -364,7 +310,7 @@ bool color_row(const char* label, ImVec4& color)
     auto* draw = ImGui::GetWindowDrawList();
     soft_shadow(draw, min, max, 7.0f, {0.0f, 2.0f}, 5.0f, with_alpha(color, 1.0f), 0.4f + hover * 0.4f);
     draw->AddRectFilled(min, max, packed(with_alpha(color, 1.0f)), 7.0f);
-    draw->AddRect(min, max, IM_COL32(255, 255, 255, 40 + static_cast<int>(hover * 60)), 7.0f);
+    draw->AddRect(min, max, packed(mix(c.border_light, c.text_main, hover * 0.4f)), 7.0f);
     if (ImGui::IsItemClicked())
         ImGui::OpenPopup("##picker");
 

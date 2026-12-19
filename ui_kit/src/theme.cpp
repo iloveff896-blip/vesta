@@ -6,9 +6,67 @@
 
 namespace ui
 {
+namespace
+{
+constexpr ImVec4 rgb(int r, int g, int b, float a = 1.0f)
+{
+    return {r / 255.f, g / 255.f, b / 255.f, a};
+}
+
+constexpr palette k_dark{
+    rgb(9, 11, 11),        rgb(16, 19, 19, 0.88f), rgb(22, 26, 26, 0.72f), rgb(28, 33, 33, 0.95f),
+    {1, 1, 1, 0.06f},      {},                     rgb(236, 240, 238),     rgb(138, 150, 146),
+    {1, 1, 1, 0.07f},      {1, 1, 1, 0.13f},       {1, 1, 1, 0.08f},       rgb(46, 52, 52, 0.95f),
+    {1, 1, 1, 0.055f},
+};
+
+constexpr palette k_light{
+    rgb(243, 245, 247),    rgb(255, 255, 255, 0.90f), rgb(255, 255, 255, 0.80f), rgb(238, 241, 244),
+    {0, 0, 0, 0.05f},      {},                        rgb(17, 24, 39),           rgb(107, 114, 128),
+    {0, 0, 0, 0.07f},      {0, 0, 0, 0.12f},          {0, 0, 0, 0.08f},          rgb(209, 213, 219),
+    {0, 0, 0, 0.08f},
+};
+
+void apply_style()
+{
+    const auto& c = colors();
+    auto* col = ImGui::GetStyle().Colors;
+    col[ImGuiCol_Text] = c.text_main;
+    col[ImGuiCol_TextDisabled] = c.text_muted;
+    col[ImGuiCol_WindowBg] = c.bg_base;
+    col[ImGuiCol_ChildBg] = {0, 0, 0, 0};
+    col[ImGuiCol_PopupBg] = with_alpha(c.bg_panel, 0.98f);
+    col[ImGuiCol_Border] = c.border;
+    col[ImGuiCol_FrameBg] = c.bg_control;
+    col[ImGuiCol_FrameBgHovered] = mix(c.bg_control, c.accent, 0.12f);
+    col[ImGuiCol_FrameBgActive] = mix(c.bg_control, c.accent, 0.25f);
+    col[ImGuiCol_ScrollbarBg] = {0, 0, 0, 0};
+    col[ImGuiCol_ScrollbarGrab] = c.border_light;
+    col[ImGuiCol_ScrollbarGrabHovered] = with_alpha(c.accent, 0.6f);
+    col[ImGuiCol_ScrollbarGrabActive] = c.accent;
+    col[ImGuiCol_CheckMark] = c.accent;
+    col[ImGuiCol_SliderGrab] = c.accent;
+    col[ImGuiCol_SliderGrabActive] = c.accent;
+    col[ImGuiCol_Button] = c.bg_control;
+    col[ImGuiCol_ButtonHovered] = mix(c.bg_control, c.accent, 0.35f);
+    col[ImGuiCol_ButtonActive] = c.accent;
+    col[ImGuiCol_Header] = with_alpha(c.accent, 0.35f);
+    col[ImGuiCol_HeaderHovered] = with_alpha(c.accent, 0.55f);
+    col[ImGuiCol_HeaderActive] = c.accent;
+    col[ImGuiCol_TextSelectedBg] = with_alpha(c.accent, 0.40f);
+    col[ImGuiCol_NavCursor] = c.accent;
+}
+}
+
 palette& colors()
 {
-    static palette value{};
+    static palette value = k_dark;
+    return value;
+}
+
+theme_settings& settings()
+{
+    static theme_settings value{};
     return value;
 }
 
@@ -23,11 +81,7 @@ void load_fonts()
     auto& io = ImGui::GetIO();
     auto& f = fonts();
     const auto add = [&](const char* path, float size) -> ImFont*
-    {
-        if (std::filesystem::exists(path))
-            return io.Fonts->AddFontFromFileTTF(path, size);
-        return nullptr;
-    };
+    { return std::filesystem::exists(path) ? io.Fonts->AddFontFromFileTTF(path, size) : nullptr; };
     f.regular = add("C:\\Windows\\Fonts\\segoeui.ttf", 16.0f);
     f.semibold = add("C:\\Windows\\Fonts\\seguisb.ttf", 16.0f);
     f.title = add("C:\\Windows\\Fonts\\seguibl.ttf", 22.0f);
@@ -38,18 +92,14 @@ void load_fonts()
     if (!f.title)
         f.title = f.semibold;
     io.FontDefault = f.regular;
-}
 
-void apply_style()
-{
-    const auto& c = colors();
     auto& style = ImGui::GetStyle();
     style.WindowRounding = 18.0f;
-    style.ChildRounding = 14.0f;
-    style.FrameRounding = 9.0f;
-    style.PopupRounding = 12.0f;
-    style.GrabRounding = 9.0f;
-    style.ScrollbarRounding = 9.0f;
+    style.ChildRounding = 16.0f;
+    style.FrameRounding = 10.0f;
+    style.PopupRounding = 14.0f;
+    style.GrabRounding = 10.0f;
+    style.ScrollbarRounding = 10.0f;
     style.ScrollbarSize = 8.0f;
     style.WindowBorderSize = 1.0f;
     style.ChildBorderSize = 1.0f;
@@ -58,32 +108,24 @@ void apply_style()
     style.WindowPadding = {0.0f, 0.0f};
     style.FramePadding = {12.0f, 7.0f};
     style.ItemSpacing = {10.0f, 8.0f};
+}
 
-    auto* col = style.Colors;
-    col[ImGuiCol_Text] = c.text_main;
-    col[ImGuiCol_TextDisabled] = c.text_muted;
-    col[ImGuiCol_WindowBg] = c.bg_base;
-    col[ImGuiCol_ChildBg] = {0, 0, 0, 0};
-    col[ImGuiCol_PopupBg] = {c.bg_base.x, c.bg_base.y, c.bg_base.z, 0.97f};
-    col[ImGuiCol_Border] = c.border;
-    col[ImGuiCol_FrameBg] = c.bg_control;
-    col[ImGuiCol_FrameBgHovered] = mix(c.bg_control, c.bg_hover, 0.5f);
-    col[ImGuiCol_FrameBgActive] = mix(c.bg_control, c.accent, 0.25f);
-    col[ImGuiCol_ScrollbarBg] = {0, 0, 0, 0};
-    col[ImGuiCol_ScrollbarGrab] = c.border_light;
-    col[ImGuiCol_ScrollbarGrabHovered] = with_alpha(c.accent, 0.6f);
-    col[ImGuiCol_ScrollbarGrabActive] = c.accent;
-    col[ImGuiCol_CheckMark] = c.accent;
-    col[ImGuiCol_SliderGrab] = c.accent;
-    col[ImGuiCol_SliderGrabActive] = c.accent;
-    col[ImGuiCol_Button] = c.bg_card;
-    col[ImGuiCol_ButtonHovered] = mix(c.bg_card, c.accent, 0.35f);
-    col[ImGuiCol_ButtonActive] = c.accent;
-    col[ImGuiCol_Header] = with_alpha(c.accent, 0.35f);
-    col[ImGuiCol_HeaderHovered] = with_alpha(c.accent, 0.55f);
-    col[ImGuiCol_HeaderActive] = c.accent;
-    col[ImGuiCol_TextSelectedBg] = with_alpha(c.accent, 0.45f);
-    col[ImGuiCol_NavCursor] = c.accent;
+void update_theme(bool instant)
+{
+    const auto& s = settings();
+    auto target = s.light ? k_light : k_dark;
+    target.accent = s.accent;
+    target.bg_card.w = s.card_alpha * (s.light ? 1.1f : 1.0f);
+
+    auto* current = reinterpret_cast<ImVec4*>(&colors());
+    const auto* goal = reinterpret_cast<const ImVec4*>(&target);
+    constexpr auto count = sizeof(palette) / sizeof(ImVec4);
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const auto t = instant ? 1.0f : std::clamp(ImGui::GetIO().DeltaTime / 0.22f, 0.0f, 1.0f);
+        current[i] = mix(current[i], goal[i], t);
+    }
+    apply_style();
 }
 
 ImU32 packed(const ImVec4& color)

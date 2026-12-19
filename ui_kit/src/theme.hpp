@@ -1,26 +1,40 @@
 #pragma once
-// Palette and animation helpers. Visual style derived from Vesta (Apache-2.0).
+// Palette, themes and animation helpers.
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <unordered_map>
 
 namespace ui
 {
+// Only ImVec4 members: update_theme() animates them as an array.
 struct palette
 {
-    ImVec4 bg_base{13 / 255.f, 13 / 255.f, 18 / 255.f, 0.96f};
-    ImVec4 bg_panel{20 / 255.f, 20 / 255.f, 26 / 255.f, 0.90f};
-    ImVec4 bg_card{28 / 255.f, 28 / 255.f, 36 / 255.f, 0.75f};
-    ImVec4 bg_control{27 / 255.f, 27 / 255.f, 35 / 255.f, 0.94f};
-    ImVec4 bg_hover{1.f, 1.f, 1.f, 0.08f};
-    ImVec4 accent{124 / 255.f, 58 / 255.f, 237 / 255.f, 1.f};
-    ImVec4 text_main{248 / 255.f, 248 / 255.f, 242 / 255.f, 1.f};
-    ImVec4 text_muted{161 / 255.f, 161 / 255.f, 170 / 255.f, 1.f};
-    ImVec4 border{1.f, 1.f, 1.f, 0.06f};
-    ImVec4 border_light{1.f, 1.f, 1.f, 0.12f};
+    ImVec4 bg_base;
+    ImVec4 bg_panel;
+    ImVec4 bg_card;
+    ImVec4 bg_control;
+    ImVec4 bg_hover;
+    ImVec4 accent;
+    ImVec4 text_main;
+    ImVec4 text_muted;
+    ImVec4 border;
+    ImVec4 border_light;
+    ImVec4 track;
+    ImVec4 track_off;
+    ImVec4 dot;
 };
 
+struct theme_settings
+{
+    bool light{};
+    ImVec4 accent{16 / 255.f, 185 / 255.f, 129 / 255.f, 1.f};
+    float card_alpha{0.72f};
+};
+
+// Animated palette used for drawing.
 palette& colors();
+// Theme state edited by the UI; colors() follows it smoothly.
+theme_settings& settings();
 
 struct fonts_t
 {
@@ -32,7 +46,8 @@ struct fonts_t
 fonts_t& fonts();
 
 void load_fonts();
-void apply_style();
+// Call once per frame after ImGui::NewFrame(): animates colors() toward settings() and refreshes ImGui style.
+void update_theme(bool instant = false);
 
 [[nodiscard]] ImU32 packed(const ImVec4& color);
 [[nodiscard]] ImVec4 mix(const ImVec4& from, const ImVec4& to, float amount);

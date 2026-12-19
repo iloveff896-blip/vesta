@@ -148,7 +148,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     ui::load_fonts();
-    ui::apply_style();
     ImGui::GetStyle().ScaleAllSizes(dpi);
     ImGui::GetStyle().FontScaleDpi = dpi;
 
@@ -186,11 +185,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
+        ui::update_theme(ImGui::GetFrameCount() <= 1);
 
         const auto actions = app::draw(io.DisplaySize);
 
         ImGui::Render();
-        constexpr float clear[4]{13 / 255.f, 13 / 255.f, 18 / 255.f, 1.0f};
+        const auto& bg = ui::colors().bg_base;
+        const float clear[4]{bg.x, bg.y, bg.z, 1.0f};
         g_context->OMSetRenderTargets(1, &g_rtv, nullptr);
         g_context->ClearRenderTargetView(g_rtv, clear);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
