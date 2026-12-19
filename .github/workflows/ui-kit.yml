@@ -1,0 +1,20 @@
+name: ui-kit
+
+on:
+  push:
+    paths: ["ui_kit/**", ".github/workflows/ui-kit.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S ui_kit -B ui_kit/build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build ui_kit/build --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui_kit
+          path: ui_kit/build/Release/ui_kit.exe
